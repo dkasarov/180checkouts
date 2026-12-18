@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f1513">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>180 Checkouts by Plimbo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23111'/><circle cx='50' cy='50' r='40' fill='none' stroke='%232fbf71' stroke-width='8'/><circle cx='50' cy='50' r='9' fill='%23e0483e'/></svg>">
+<style>
+  :root{
+    --bg:#0f1513; --panel:#18211e; --panel2:#1f2a26; --line:#2c3a35;
+    --text:#eef2ea; --muted:#8fa199; --accent:#2fbf71; --accent-d:#1f8a4c;
+    --red:#e0483e; --gold:#f2c14e; --cream:#e8dcc0; --radius:14px;
+  }
+  :root{--on-accent:#06130c;--shadow:none}
+  :root[data-theme="light"]{--bg:#eef1ec; --panel:#ffffff; --panel2:#f2f5f1; --line:#d3dcd6;
+    --text:#14201b; --muted:#5d6e66; --accent:#1f9d5a; --accent-d:#1b8a4f; --on-accent:#ffffff;
+    --red:#c73a31; --gold:#a8760a; --shadow:0 1px 3px rgba(20,32,27,.08);}
+  @media (prefers-color-scheme: light){ :root[data-theme="auto"]{--bg:#eef1ec; --panel:#ffffff; --panel2:#f2f5f1; --line:#d3dcd6;
+    --text:#14201b; --muted:#5d6e66; --accent:#1f9d5a; --accent-d:#1b8a4f; --on-accent:#ffffff;
+    --red:#c73a31; --gold:#a8760a; --shadow:0 1px 3px rgba(20,32,27,.08);} }
+  .card,.tgt,.pchip,.log,.kpi{box-shadow:var(--shadow)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
+  body{display:flex;justify-content:center}
+  .app{width:100%;max-width:560px;min-height:100%;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .hidden{display:none!important}
+  h1{font-size:24px;margin:6px 0 0;line-height:1.15}
+  h1 small{display:block;font-size:14px;color:var(--muted);font-weight:500;margin-top:4px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:0 0 10px;font-weight:600}
+  .btn{border:none;border-radius:12px;padding:15px;font-size:17px;font-weight:700;cursor:pointer;background:var(--accent);color:var(--on-accent);width:100%}
+  .btn:active{transform:scale(.98)}
+  .btn:focus:not(:focus-visible){outline:none}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:600}
+  .btn.small{padding:9px 12px;font-size:14px;width:auto}
+  .muted{color:var(--muted)}
+  .rules{font-size:14px;line-height:1.5;color:var(--muted);margin:0}
+  .rules b{color:var(--text)}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .kpi .v{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+  .kpi .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
+  .hist-list{font-size:14px}
+  .hist-list div{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .hist-list div:first-child{border-top:none}
+
+  /* ---------- game ---------- */
+  #game{display:flex;flex-direction:column;gap:12px}
+  .colL,.colR{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .round{font-size:15px;color:var(--muted)}
+  .round b{font-size:28px;color:var(--text);font-variant-numeric:tabular-nums}
+  .score{text-align:right;font-size:15px;color:var(--muted)}
+  .score b{font-size:28px;color:var(--accent);font-variant-numeric:tabular-nums}
+  .progress{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+  .board-wrap{display:flex;justify-content:center}
+  #board{width:100%;max-width:300px;height:auto}
+  .targets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .tgt{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px 4px 12px;
+    text-align:center;cursor:pointer;user-select:none;transition:.12s}
+  .tgt .n{position:absolute;top:6px;left:9px;font-size:12px;color:var(--muted);font-weight:700}
+  .tgt .d{font-size:40px;font-weight:800;line-height:1}
+  .tgt .s{font-size:12px;color:var(--muted);margin-top:6px;font-weight:600;text-transform:uppercase;letter-spacing:.8px}
+  .tgt.hit{background:rgba(47,191,113,.18);border-color:var(--accent)}
+  .tgt.hit .s{color:var(--accent)}
+  .tgt:active{transform:scale(.97)}
+  .next-row{display:flex;gap:10px}
+  .next-row .btn{flex:1}
+  .next-row .btn.ghost{flex:none;width:auto;padding:15px 18px}
+  .upnext{font-size:13px;color:var(--muted);text-align:center}
+  .upnext b{color:var(--text)}
+  .log{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-height:150px;overflow-y:auto;font-size:14px}
+  .log table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  .log td{padding:5px 8px;border-top:1px solid var(--line);text-align:center}
+  .log tr:first-child td{border-top:none}
+  .log td.r{color:var(--muted);width:44px}
+  .log .h{color:var(--accent);font-weight:700}
+  .log .m{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(224,72,62,.7)}
+  .log tr{cursor:pointer}
+  .log .empty{color:var(--muted);padding:10px;text-align:center}
+
+  /* ---------- results ---------- */
+  .big{text-align:center;padding:8px 0}
+  .big .v{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .big .v span{font-size:28px;color:var(--muted);font-weight:600}
+  .big .p{font-size:20px;color:var(--accent);font-weight:700;margin-top:6px}
+  .big .pb{color:var(--gold);font-weight:700;margin-top:6px}
+  .dbl{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .dbl div{color:#fff;background:hsl(calc(var(--q) * 130) 55% calc(22% + var(--q) * 8%));border-radius:10px;padding:7px 2px;text-align:center;font-variant-numeric:tabular-nums;border:1px solid var(--line)}
+  .dbl b{display:block;font-size:14px}
+  .dbl span{font-size:11px;opacity:.85}
+  .dbl div.na{background:var(--panel2);color:var(--muted)}
+  :root[data-theme="light"] .dbl div:not(.na){background:hsl(calc(var(--q) * 130) 65% 84%);color:#14201b;border-color:transparent}
+  @media (prefers-color-scheme: light){ :root[data-theme="auto"] .dbl div:not(.na){background:hsl(calc(var(--q) * 130) 65% 84%);color:#14201b;border-color:transparent} }
+  .legend{font-size:12px;color:var(--muted);margin-top:8px}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;width:100%;max-width:400px;text-align:center}
+  .modal h3{margin:0 0 6px;font-size:20px}
+  .modal p{color:var(--muted);margin:6px 0 16px;line-height:1.45}
+  .modal .opts{display:flex;gap:10px}
+  .modal .opts .btn{flex:1}
+
+  /* ---------- players ---------- */
+  .chips{display:flex;gap:8px}
+  .chip{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:10px;font-size:16px;font-weight:600;cursor:pointer;text-align:center}
+  .chip.on{background:var(--accent-d);border-color:var(--accent);color:#fff}
+  input[type=text]{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px;font-size:16px;outline:none;margin-top:8px}
+  input[type=text]:focus{border-color:var(--accent)}
+  .pchips{display:grid;gap:8px}
+  .pchip{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;text-align:center}
+  .pchip .nm{max-width:100%}
+  .pchip.on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,191,113,.15)}
+  .pchip .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+  .pchip .sc{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px;color:var(--muted)}
+  .pchip .sc b{font-size:20px;color:var(--accent)}
+  .turn{font-size:15px;color:var(--muted);text-align:center;margin-top:-4px}
+  .turn b{color:var(--gold);font-size:18px}
+  .log td.pn{text-align:left;font-weight:600;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  .rank td,.rank th{padding:9px 6px;border-top:1px solid var(--line);text-align:center}
+  .rank th{color:var(--muted);font-size:12px;font-weight:600;border-top:none;text-transform:uppercase;letter-spacing:.6px}
+  .rank td.nm{text-align:left;font-weight:700}
+  .rank tr.first td{color:var(--gold)}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  th.tip{cursor:help;text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:var(--muted)}
+  th.tip:focus{outline:none;color:var(--accent)}
+  .tipbox{position:absolute;z-index:30;background:var(--text);color:var(--bg);font-size:13px;line-height:1.4;
+    padding:8px 11px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:none;text-align:left}
+  .tabs .chip{padding:7px;font-size:14px}
+
+  /* ---------- tablets / landscape ---------- */
+  @media (min-width:700px) and (orientation:portrait){
+    .app{max-width:820px;padding:22px}
+    #board{max-width:420px}
+    .tgt .d{font-size:60px} .tgt{padding:24px 4px 16px}
+    .round b,.score b{font-size:38px}
+    .btn{font-size:20px;padding:18px}
+    .log{max-height:220px;font-size:17px}
+  }
+  @media (orientation:landscape) and (min-width:640px){
+    .app{max-width:1200px;padding:12px 18px}
+    body.in-game .app{height:100vh;height:100dvh}
+    #game{flex:1;min-height:0;flex-direction:row;gap:20px}
+    .colL{flex:1;justify-content:center} .colR{flex:1;justify-content:center}
+    #board{max-height:calc(100dvh - 120px);max-width:none;width:auto}
+    .board-wrap{flex:1;min-height:0}
+    .log{flex:1;max-height:none}
+  }
+  @media (orientation:landscape) and (max-height:520px){
+    .tgt .d{font-size:30px} .tgt{padding:12px 4px 8px}
+    .round b,.score b{font-size:22px}
+    .btn{padding:11px}
+    .colL,.colR{gap:8px}
+  }
+  @media (orientation:landscape) and (min-width:900px) and (min-height:600px){
+    .tgt .d{font-size:58px} .tgt{padding:24px 4px 16px}
+    .round b,.score b{font-size:36px}
+    .btn{font-size:20px;padding:18px}
+    .log{font-size:17px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= START ================= -->
+  <section id="start">
+    <h1>180 Checkouts<small>by Plimbo · doubles training</small></h1>
+
+    <div class="card" style="margin-top:12px">
+      <h2>How it works</h2>
+      <p class="rules">
+        <b>60 rounds × 3 doubles = 180 darts.</b> Each round, throw one dart at each of the three
+        doubles, in order. Tap every double you hit, then press <b>Next</b>.
+        Your score is the number of doubles hit, out of 180.<br>
+        With 2 or 3 players, everyone throws at the same doubles each round, taking turns.<br><br>
+        Keyboard: <b>1 2 3</b> mark hits · <b>Enter</b> next round · <b>Backspace</b> back.
+      </p>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>Players</h2>
+      <div class="chips" id="pCount"></div>
+      <div id="pNames"></div>
+    </div>
+
+    <div class="card" style="margin-top:12px" id="statsCard">
+      <h2>Your record</h2>
+      <div class="kpis">
+        <div class="kpi"><div class="v" id="kBest">–</div><div class="l">Best</div></div>
+        <div class="kpi"><div class="v" id="kAvg">–</div><div class="l">Average</div></div>
+        <div class="kpi"><div class="v" id="kGames">0</div><div class="l">Games</div></div>
+      </div>
+      <div class="hist-list" id="recent" style="margin-top:10px"></div>
+    </div>
+
+    <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
+      <button class="btn" id="startBtn">Start training</button>
+      <button class="btn ghost hidden" id="resumeBtn">Resume game</button>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>Theme</h2>
+      <div class="chips themeChips"></div>
+    </div>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section id="game" class="hidden">
+    <div class="colL">
+      <div class="topbar">
+        <div class="round">Round <b id="rNo">1</b> / 60</div>
+        <button class="btn ghost small" id="menuBtn">Menu</button>
+      </div>
+      <div class="pchips" id="pChips"></div>
+      <div class="progress"><i id="prog"></i></div>
+      <div class="board-wrap"><svg id="board" viewBox="-110 -110 220 220" aria-label="Dartboard"></svg></div>
+    </div>
+    <div class="colR">
+      <div class="turn" id="turn"></div>
+      <div class="targets" id="targets"></div>
+      <div class="next-row">
+        <button class="btn ghost" id="backBtn" title="Back to previous round">←</button>
+        <button class="btn" id="nextBtn">Next round</button>
+      </div>
+      <div class="upnext" id="upnext"></div>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+
+  <!-- ================= RESULTS ================= -->
+  <section id="results" class="hidden">
+    <h1>180 Checkouts<small>Session complete</small></h1>
+    <div class="card big hidden" style="margin-top:12px" id="soloBig">
+      <div class="v" id="resHits">0<span> / 180</span></div>
+      <div class="p" id="resPct">0%</div>
+      <div class="pb hidden" id="resPB">🏆 New personal best!</div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2 id="rankTitle">Results</h2>
+      <table class="rank" id="rankTable"></table>
+      <div class="muted" style="font-size:13px;margin-top:8px">Time: <b id="resTime" style="color:var(--text)">–</b></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>Hit rate per double</h2>
+      <div class="tabs" id="dblTabs"></div>
+      <div class="dbl" id="dblGrid"></div>
+      <div class="legend">Hits / attempts. Green = strong, red = needs work.</div>
+    </div>
+    <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
+      <button class="btn" id="againBtn">Play again</button>
+      <button class="btn ghost" id="reviewBtn">Back to last round</button>
+      <button class="btn ghost" id="homeBtn">Home</button>
+    </div>
+  </section>
+</div>
+
+<div class="overlay hidden" id="ovMenu">
+  <div class="modal">
+    <h3>Menu</h3>
+    <p>Progress is saved on this device, so you can leave and resume.</p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn" id="mClose">Back to training</button>
+      <button class="btn ghost" id="mFinish">Finish now &amp; see results</button>
+      <button class="btn ghost" id="mQuit">Quit (discard this game)</button>
+      <div class="chips themeChips" style="margin-top:6px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ---------- the 60 rounds ---------- */
+  const ROUNDS_TEXT = `(D1, D19, D10), (D13, D8, D5), (D15, D9, DB), (D3, D20, D11), (D16, D4, D2), (D14, D10, DB), (D5, D17, D13), (D18, D7, D9), (D6, D11, DB), (D2, D12, D16), (D19, D1, D10), (D8, D13, DB), (D9, D15, D18), (D20, D3, D11), (D4, D16, DB), (D10, D14, D19), (D17, D5, D13), (D7, D18, DB), (D11, D6, D20), (D12, D2, D16), (D1, D19, D14), (D13, D8, DB), (D15, D9, D7), (D3, D20, D6), (D16, D4, DB), (D14, D10, D1), (D5, D17, D8), (D18, D7, DB), (D6, D11, D3), (D2, D12, D4), (D19, D1, DB), (D8, D13, D5), (D9, D15, D7), (D20, D3, DB), (D4, D16, D2), (D10, D14, D1), (D17, D5, DB), (D7, D18, D9), (D11, D6, D3), (D12, D2, DB), (D1, D19, DB), (D13, D8, D17), (D15, D9, D18), (D3, D20, DB), (D16, D4, D12), (D14, D10, D19), (D5, D17, DB), (D18, D7, D15), (D6, D11, D20), (D2, D12, DB), (D19, D1, D14), (D8, D13, D17), (D9, D15, DB), (D20, D3, D6), (D4, D16, D12), (D10, D14, DB), (D17, D5, D8), (D7, D18, D15), (D11, D6, DB), (D12, D2, D4)`;
+  const ROUNDS = [...ROUNDS_TEXT.matchAll(/\(([^)]+)\)/g)].map(m => m[1].split(",").map(s => s.trim()));
+  const N = ROUNDS.length;            // 60
+  const TOTAL = N * 3;                // 180
+  const DOUBLES = [...Array.from({length:20}, (_, i) => "D" + (i+1)), "DB"];
+
+  const KEY_GAME = "plimbo180-game-v2";
+  const KEY_HIST = "plimbo180-history-v1";
+  const KEY_NAMES = "plimbo180-names-v1";
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const store = {
+    get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+    set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
+    del(k){ try { localStorage.removeItem(k); } catch(e){} }
+  };
+
+  /* ---------- state ----------
+     G.players = names; G.hits[round][player] = [bool,bool,bool]
+     Turns are numbered t = round * P + player. G.cur = turn on screen, G.done = turns confirmed. */
+  let G = null;
+  const P = () => G.players.length;
+  const T = () => N * P();
+  const rOf = t => Math.floor(t / P()), pOf = t => t % P();
+  function newGame(){
+    const players = setup.names.slice(0, setup.count).map((n, i) => n.trim() || `Player ${i+1}`);
+    G = { players, hits: ROUNDS.map(() => players.map(() => [false,false,false])), cur: 0, done: 0, started: Date.now(), finished: null };
+    save(); showGame();
+  }
+  const save = () => store.set(KEY_GAME, G);
+  function playerStats(p, upToTurn){
+    let hits = 0, turns = 0;
+    for (let t = p; t < upToTurn; t += P()) { hits += G.hits[rOf(t)][p].filter(Boolean).length; turns++; }
+    return { hits, thrown: turns * 3 };
+  }
+
+  /* ---------- theme ---------- */
+  const KEY_THEME = "plimbo180-theme";
+  let theme = store.get(KEY_THEME) || "dark";
+  const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
+  function applyTheme(){
+    document.documentElement.dataset.theme = theme;
+    const light = theme === "light" || (theme === "auto" && mq && mq.matches);
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", light ? "#eef1ec" : "#0f1513");
+    document.querySelectorAll(".themeChips").forEach(el => {
+      el.innerHTML = [["dark","🌙 Dark"],["light","☀️ Light"],["auto","Auto"]]
+        .map(([v, l]) => `<button type="button" class="chip ${theme===v?"on":""}" data-theme="${v}">${l}</button>`).join("");
+    });
+  }
+  document.addEventListener("click", e => {
+    const c = e.target.closest(".themeChips .chip"); if (!c) return;
+    theme = c.dataset.theme; store.set(KEY_THEME, theme); applyTheme();
+  });
+  if (mq && mq.addEventListener) mq.addEventListener("change", applyTheme);
+  applyTheme();
+
+  /* ---------- player setup ---------- */
+  const setup = Object.assign({ count: 1, names: ["", "", ""] }, store.get(KEY_NAMES) || {});
+  function renderSetup(){
+    $("pCount").innerHTML = [1,2,3].map(n => `<button type="button" class="chip ${setup.count===n?"on":""}" data-n="${n}">${n} player${n>1?"s":""}</button>`).join("");
+    $("pNames").innerHTML = Array.from({length: setup.count}, (_, i) =>
+      `<input type="text" maxlength="20" data-i="${i}" placeholder="Player ${i+1}" value="${esc(setup.names[i] || "")}">`).join("");
+  }
+  $("pCount").addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; setup.count = +c.dataset.n; store.set(KEY_NAMES, setup); renderSetup(); });
+  $("pNames").addEventListener("input", e => { const i = e.target.dataset.i; if (i == null) return; setup.names[+i] = e.target.value; store.set(KEY_NAMES, setup); });
+
+  /* ---------- dartboard ---------- */
+  const ORDER = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+  const R_DBL_OUT = 100, R_DBL_IN = 92, R_TRP_OUT = 63, R_TRP_IN = 55, R_BULL = 10, R_OBULL = 21;
+  const pt = (r, deg) => { const a = (deg - 90) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; };
+  function arc(r1, r2, a1, a2){
+    const [x1,y1] = pt(r2, a1), [x2,y2] = pt(r2, a2), [x3,y3] = pt(r1, a2), [x4,y4] = pt(r1, a1);
+    return `M${x1},${y1} A${r2},${r2} 0 0 1 ${x2},${y2} L${x3},${y3} A${r1},${r1} 0 0 0 ${x4},${y4} Z`;
+  }
+  function buildBoard(){
+    let s = `<circle r="108" fill="#111"/>`;
+    ORDER.forEach((n, i) => {
+      const a1 = i*18 - 9, a2 = i*18 + 9, dark = i % 2 === 0;
+      const single = dark ? "#1b1b1b" : "#d9ccb0", ring = dark ? "#b8312a" : "#1d7a45";
+      s += `<path d="${arc(R_TRP_OUT, R_DBL_IN, a1, a2)}" fill="${single}"/>`;
+      s += `<path d="${arc(R_OBULL, R_TRP_IN, a1, a2)}" fill="${single}"/>`;
+      s += `<path d="${arc(R_TRP_IN, R_TRP_OUT, a1, a2)}" fill="${ring}"/>`;
+      s += `<path id="seg-D${n}" class="dseg" d="${arc(R_DBL_IN, R_DBL_OUT, a1, a2)}" fill="${ring}"/>`;
+      const [tx, ty] = pt(104.5, i*18);
+      s += `<text x="${tx}" y="${ty}" fill="#cfd6d2" font-size="7" font-weight="700" text-anchor="middle" dominant-baseline="central">${n}</text>`;
+    });
+    s += `<circle r="${R_OBULL}" fill="#1d7a45"/><circle id="seg-DB" class="dseg" r="${R_BULL}" fill="#b8312a"/>`;
+    s += `<g id="markers"></g>`;
+    $("board").innerHTML = s;
+  }
+  function paintBoard(){
+    document.querySelectorAll(".dseg").forEach(el => { el.style.filter = ""; el.style.opacity = ".55"; el.setAttribute("stroke","none"); });
+    const round = ROUNDS[rOf(G.cur)], hits = G.hits[rOf(G.cur)][pOf(G.cur)];
+    let marks = "";
+    round.forEach((d, i) => {
+      const el = $("seg-" + d); if (!el) return;
+      el.style.opacity = "1";
+      el.setAttribute("fill-opacity","1");
+      el.setAttribute("stroke", hits[i] ? "#2fbf71" : "#f2c14e");
+      el.setAttribute("stroke-width", "3");
+      let x, y;
+      if (d === "DB") { x = 0; y = 0; }
+      else { [x, y] = pt(78, ORDER.indexOf(+d.slice(1)) * 18); }
+      const fill = hits[i] ? "#2fbf71" : "#f2c14e";
+      marks += `<circle cx="${x}" cy="${y}" r="9" fill="${fill}" stroke="#0f1513" stroke-width="2"/>` +
+               `<text x="${x}" y="${y}" font-size="10" font-weight="800" fill="#0f1513" text-anchor="middle" dominant-baseline="central">${i+1}</text>`;
+    });
+    $("markers").innerHTML = marks;
+  }
+
+  /* ---------- render ---------- */
+  const label = d => d === "DB" ? "Bull" : d;
+  function render(){
+    const t = G.cur, r = rOf(t), p = pOf(t), round = ROUNDS[r], hits = G.hits[r][p];
+    $("rNo").textContent = r + 1;
+    $("prog").style.width = (G.done / T() * 100) + "%";
+    $("pChips").style.gridTemplateColumns = `repeat(${P()}, 1fr)`;
+    $("pChips").innerHTML = G.players.map((name, i) => {
+      const st = playerStats(i, G.done);
+      const pct = st.thrown ? Math.round(st.hits / st.thrown * 100) : 0;
+      return `<div class="pchip ${i === p ? "on" : ""}"><span class="nm">${esc(name)}</span>` +
+             `<span class="sc"><b>${st.hits}</b>/${st.thrown} · ${pct}%</span></div>`;
+    }).join("");
+    $("turn").innerHTML = P() > 1 ? `<b>${esc(G.players[p])}</b> to throw` : "";
+    $("turn").classList.toggle("hidden", P() === 1);
+
+    $("targets").innerHTML = round.map((d, i) => `
+      <div class="tgt ${hits[i] ? "hit" : ""}" data-i="${i}">
+        <span class="n">${i+1}</span>
+        <div class="d">${d}</div>
+        <div class="s">${hits[i] ? "✓ Hit" : "Tap if hit"}</div>
+      </div>`).join("");
+    const n = hits.filter(Boolean).length;
+    let nextLabel;
+    if (t === T() - 1) nextLabel = `Finish (${n}/3)`;
+    else if (p < P() - 1) nextLabel = `Next: ${esc(G.players[p+1])} (${n}/3)`;
+    else nextLabel = `Next round (${n}/3)`;
+    $("nextBtn").innerHTML = nextLabel;
+    $("backBtn").disabled = t === 0;
+    $("backBtn").style.opacity = t === 0 ? .4 : 1;
+    $("upnext").innerHTML = r < N - 1 ? `Next round: <b>${ROUNDS[r+1].map(label).join(" · ")}</b>` : "Last round!";
+    paintBoard();
+
+    let rows = "";
+    for (let i = G.done - 1; i >= 0; i--) {
+      const ri = rOf(i), pi = pOf(i), h = G.hits[ri][pi];
+      rows += `<tr data-t="${i}"><td class="r">R${ri+1}</td>` +
+        (P() > 1 ? `<td class="pn">${esc(G.players[pi])}</td>` : "") +
+        ROUNDS[ri].map((d, j) => `<td class="${h[j] ? "h" : "m"}">${d}</td>`).join("") +
+        `<td>${h.filter(Boolean).length}/3</td></tr>`;
+    }
+    $("log").innerHTML = rows ? `<table>${rows}</table>` : `<div class="empty">Played turns appear here · tap one to correct it</div>`;
+  }
+
+  function toggle(i){ if (G.finished) return; const h = G.hits[rOf(G.cur)][pOf(G.cur)]; h[i] = !h[i]; save(); render(); }
+  function next(){
+    if (G.cur >= G.done) G.done = G.cur + 1;
+    if (G.cur === T() - 1 || (G.done >= T() && G.cur === G.done - 1)) { finish(); return; }
+    G.cur = Math.min(G.done, T() - 1);
+    save(); render();
+  }
+  function back(){ if (G.cur > 0) { G.cur--; save(); render(); } }
+  function jumpTo(t){ G.cur = t; save(); render(); }
+
+  /* ---------- finish & results ---------- */
+  function finish(){
+    G.done = Math.max(G.done, G.cur + 1);
+    G.finished = Date.now();
+    const complete = G.done === T();
+    const hist = (store.get(KEY_HIST) || []).map(migrate);
+    const prevBest = name => hist.filter(h => h.complete && h.id !== G.started)
+      .flatMap(h => h.players).filter(x => x.name === name).reduce((m, x) => Math.max(m, x.hits), -1);
+    const players = G.players.map((name, p) => {
+      const hits = playerStats(p, G.done).hits, pb = prevBest(name);
+      return { name, hits, pb: complete && pb >= 0 && hits > pb };
+    });
+    const entry = { id: G.started, date: G.started, players: players.map(({name, hits}) => ({name, hits})),
+                    complete, ms: G.finished - G.started };
+    const idx = hist.findIndex(h => h.id === G.started);
+    if (idx >= 0) hist[idx] = entry; else hist.push(entry);
+    store.set(KEY_HIST, hist.slice(-200));
+    save();
+    showResults(players);
+  }
+  // sessions saved by the 1-player version stored {hits}; convert them
+  const migrate = h => h.players ? h : { ...h, players: [{ name: "Player 1", hits: h.hits }] };
+
+  function fmtTime(ms){
+    const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60;
+    return m >= 60 ? `${Math.floor(m/60)}h${String(m%60).padStart(2,"0")}` : `${m}:${String(s).padStart(2,"0")}`;
+  }
+
+  function perPlayer(p){
+    let perfect = 0, streak = 0, best = 0, turns = 0;
+    const per = {}; DOUBLES.forEach(d => per[d] = [0, 0]);
+    for (let t = p; t < G.done; t += P()) {
+      const r = rOf(t), h = G.hits[r][p]; turns++;
+      if (h.every(Boolean)) perfect++;
+      ROUNDS[r].forEach((d, j) => {
+        per[d][1]++;
+        if (h[j]) { per[d][0]++; streak++; best = Math.max(best, streak); } else streak = 0;
+      });
+    }
+    const hits = Object.values(per).reduce((a, x) => a + x[0], 0);
+    return { hits, att: turns * 3, perfect, best, per };
+  }
+  let resTab = 0;
+  function renderDblGrid(){
+    const { per } = perPlayer(resTab);
+    $("dblTabs").innerHTML = P() > 1 ? G.players.map((n, i) => `<button type="button" class="chip ${i===resTab?"on":""}" data-i="${i}">${esc(n)}</button>`).join("") : "";
+    $("dblGrid").innerHTML = DOUBLES.map(d => {
+      const [h, a] = per[d], q = a ? h / a : null;
+      return `<div class="${q === null ? "na" : ""}" style="--q:${q ?? 0}"><b>${d === "DB" ? "Bull" : d.slice(1)}</b><span>${a ? `${h}/${a}` : "–"}</span></div>`;
+    }).join("");
+  }
+  $("dblTabs").addEventListener("click", e => { const c = e.target.closest(".chip"); if (c) { resTab = +c.dataset.i; renderDblGrid(); } });
+
+  const th = (label, tip, style = "") =>
+    `<th class="tip" data-tip="${esc(tip)}" tabindex="0"${style ? ` style="${style}"` : ""}>${label}</th>`;
+
+  /* ---------- tooltips: hover on desktop, tap on touch ---------- */
+  const tipEl = document.createElement("div");
+  tipEl.className = "tipbox hidden"; document.body.appendChild(tipEl);
+  let tipFor = null, tipAt = 0;
+  function showTip(el){
+    if (tipFor !== el) tipAt = Date.now();
+    tipFor = el; tipEl.textContent = el.dataset.tip; tipEl.classList.remove("hidden");
+    const r = el.getBoundingClientRect(), w = Math.min(260, innerWidth - 16);
+    tipEl.style.width = w + "px";
+    let left = r.left + r.width / 2 - w / 2;
+    left = Math.max(8, Math.min(left, innerWidth - w - 8));
+    tipEl.style.left = left + "px";
+    const h = tipEl.offsetHeight;
+    const above = r.top - h - 8;
+    tipEl.style.top = (above > 8 ? above : r.bottom + 8) + scrollY + "px";
+  }
+  function hideTip(){ tipFor = null; tipEl.classList.add("hidden"); }
+  document.addEventListener("click", e => {
+    const t = e.target.closest(".tip");
+    if (t) { (tipFor === t && Date.now() - tipAt > 400) ? hideTip() : showTip(t); } else hideTip();
+  });
+  document.addEventListener("mouseover", e => {
+    if (!matchMedia("(hover: hover)").matches) return;
+    const t = e.target.closest(".tip"); if (t) showTip(t);
+  });
+  document.addEventListener("mouseout", e => {
+    if (!matchMedia("(hover: hover)").matches) return;
+    if (e.target.closest(".tip")) hideTip();
+  });
+  document.addEventListener("focusin", e => { const t = e.target.closest(".tip"); if (t) showTip(t); });
+  document.addEventListener("focusout", e => { if (e.target.closest(".tip")) hideTip(); });
+  addEventListener("scroll", hideTip, {passive:true});
+
+  function showResults(players){
+    const stats = G.players.map((_, p) => perPlayer(p));
+    const solo = P() === 1;
+    $("soloBig").classList.toggle("hidden", !solo);
+    if (solo) {
+      const s0 = stats[0];
+      $("resHits").innerHTML = `${s0.hits}<span> / ${s0.att}</span>`;
+      $("resPct").textContent = s0.att ? Math.round(s0.hits / s0.att * 100) + "% hit rate" : "–";
+      $("resPB").classList.toggle("hidden", !(players && players[0].pb));
+    }
+    $("rankTitle").textContent = solo ? "Session" : "Ranking";
+    const order = G.players.map((_, p) => p).sort((a, b) => stats[b].hits - stats[a].hits);
+    let place = 0, prev = null;
+    $("rankTable").innerHTML = `<tr>${solo ? "" : th("#", "Place in this session. Players with the same number of hits share a place.")}` +
+      th("Player", "Player name. 🏆 marks a new personal best for that name.", "text-align:left") +
+      th("Hits", "Doubles hit out of doubles thrown (one dart per double).") +
+      th("%", "Hit rate: hits divided by darts thrown.") +
+      th("3/3", "Rounds where all three doubles were hit. Maximum 60.") +
+      th("Streak", "Longest run of doubles hit in a row without a miss, counted across rounds. With several players, only that player's own darts count. Maximum 180.") +
+      `</tr>` +
+      order.map((p, i) => {
+        const s0 = stats[p];
+        if (s0.hits !== prev) { place = i + 1; prev = s0.hits; }
+        const pb = players && players[p].pb ? " 🏆" : "";
+        return `<tr class="${!solo && place === 1 ? "first" : ""}">${solo ? "" : `<td>${place}</td>`}` +
+          `<td class="nm">${esc(G.players[p])}${pb}</td><td>${s0.hits}/${s0.att}</td>` +
+          `<td>${s0.att ? Math.round(s0.hits / s0.att * 100) : 0}%</td><td>${s0.perfect}</td><td>${s0.best}</td></tr>`;
+      }).join("");
+    $("resTime").textContent = fmtTime((G.finished || Date.now()) - G.started);
+    resTab = order[0];
+    renderDblGrid();
+    show("results");
+  }
+
+  /* ---------- home / history ---------- */
+  function renderHome(){
+    renderSetup();
+    const hist = (store.get(KEY_HIST) || []).map(migrate).filter(h => h.complete);
+    const all = hist.flatMap(h => h.players);
+    $("kGames").textContent = hist.length;
+    const best = all.reduce((m, x) => (!m || x.hits > m.hits) ? x : m, null);
+    $("kBest").innerHTML = best ? `${best.hits}<div style="font-size:11px;color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(best.name)}</div>` : "–";
+    $("kAvg").textContent = all.length ? Math.round(all.reduce((a, x) => a + x.hits, 0) / all.length) : "–";
+    const recent = hist.slice(-5).reverse();
+    $("recent").innerHTML = recent.length
+      ? recent.map(h => `<div><span>${new Date(h.date).toLocaleDateString()}</span><b>${
+          [...h.players].sort((a, b) => b.hits - a.hits).map(x => `${esc(x.name)} ${x.hits}`).join(" · ")}</b></div>`).join("")
+      : `<div class="muted" style="justify-content:center">No finished sessions yet</div>`;
+    const inProgress = G && !G.finished && G.done > 0;
+    $("resumeBtn").classList.toggle("hidden", !inProgress);
+    if (inProgress) $("resumeBtn").textContent = `Resume game (${G.players.map(esc).join(", ")})`;
+    $("startBtn").textContent = inProgress ? "Start a new game" : "Start training";
+  }
+
+  function show(which){
+    ["start","game","results"].forEach(s => $(s).classList.toggle("hidden", s !== which));
+    document.body.classList.toggle("in-game", which === "game");
+    if (which === "start") renderHome();
+    window.scrollTo(0, 0);
+  }
+  function showGame(){ show("game"); render(); wake(); }
+
+  let lock = null;
+  async function wake(){ try { if ("wakeLock" in navigator && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } } catch(e){} }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !$("game").classList.contains("hidden")) wake(); });
+
+  /* ---------- wiring ---------- */
+  $("targets").addEventListener("click", e => { const t = e.target.closest(".tgt"); if (t) toggle(+t.dataset.i); });
+  $("log").addEventListener("click", e => { const tr = e.target.closest("tr[data-t]"); if (tr) jumpTo(+tr.dataset.t); });
+  $("nextBtn").onclick = next;
+  $("backBtn").onclick = back;
+  $("startBtn").onclick = () => {
+    if (G && !G.finished && G.done > 0 && !confirmNew()) return;
+    newGame();
+  };
+  let confirmArmed = false;
+  function confirmNew(){
+    if (confirmArmed) { confirmArmed = false; return true; }
+    confirmArmed = true;
+    $("startBtn").textContent = "Tap again to discard current game";
+    setTimeout(() => { confirmArmed = false; renderHome(); }, 3000);
+    return false;
+  }
+  $("resumeBtn").onclick = showGame;
+  $("menuBtn").onclick = () => $("ovMenu").classList.remove("hidden");
+  $("mClose").onclick = () => $("ovMenu").classList.add("hidden");
+  $("mFinish").onclick = () => { $("ovMenu").classList.add("hidden"); G.cur = Math.max(0, G.done - 1); if (G.done) finish(); else show("start"); };
+  $("mQuit").onclick = () => { $("ovMenu").classList.add("hidden"); store.del(KEY_GAME); G = null; show("start"); };
+  $("againBtn").onclick = newGame;
+  $("homeBtn").onclick = () => show("start");
+  $("reviewBtn").onclick = () => { G.finished = null; G.cur = G.done - 1; save(); showGame(); };
+
+  document.addEventListener("keydown", e => {
+    if ($("game").classList.contains("hidden") || !$("ovMenu").classList.contains("hidden")) return;
+    if (["1","2","3"].includes(e.key)) { toggle(+e.key - 1); e.preventDefault(); }
+    else if (e.key === "Enter" || e.key === " ") { next(); e.preventDefault(); }
+    else if (e.key === "Backspace" || e.key === "ArrowLeft") { back(); e.preventDefault(); }
+  });
+
+  /* ---------- boot ---------- */
+  buildBoard();
+  G = store.get(KEY_GAME);
+  if (G && (!Array.isArray(G.players) || !Array.isArray(G.hits) || G.hits.length !== N)) G = null;
+  show("start");
+})();
+</script>
+</body>
+</html>
