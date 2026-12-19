@@ -26,6 +26,8 @@
   html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
   body{display:flex;justify-content:center}
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input,textarea{-webkit-user-select:text;user-select:text}
   .app{width:100%;max-width:560px;min-height:100%;padding:14px;display:flex;flex-direction:column;gap:12px}
   .hidden{display:none!important}
   h1{font-size:24px;margin:6px 0 0;line-height:1.15}
@@ -220,7 +222,7 @@
       </div>
       <div class="pchips" id="pChips"></div>
       <div class="progress"><i id="prog"></i></div>
-      <div class="board-wrap"><svg id="board" viewBox="-110 -110 220 220" aria-label="Dartboard"></svg></div>
+      <div class="board-wrap"><svg id="board" viewBox="-127 -127 254 254" aria-label="Dartboard"></svg></div>
     </div>
     <div class="colR">
       <div class="turn" id="turn"></div>
@@ -347,14 +349,14 @@
 
   /* ---------- dartboard ---------- */
   const ORDER = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
-  const R_DBL_OUT = 100, R_DBL_IN = 92, R_TRP_OUT = 63, R_TRP_IN = 55, R_BULL = 10, R_OBULL = 21;
+  const R_DBL_OUT = 100, R_DBL_IN = 92, R_TRP_OUT = 63, R_TRP_IN = 55, R_BULL = 8, R_OBULL = 16;
   const pt = (r, deg) => { const a = (deg - 90) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; };
   function arc(r1, r2, a1, a2){
     const [x1,y1] = pt(r2, a1), [x2,y2] = pt(r2, a2), [x3,y3] = pt(r1, a2), [x4,y4] = pt(r1, a1);
     return `M${x1},${y1} A${r2},${r2} 0 0 1 ${x2},${y2} L${x3},${y3} A${r1},${r1} 0 0 0 ${x4},${y4} Z`;
   }
   function buildBoard(){
-    let s = `<circle r="108" fill="#111"/>`;
+    let s = `<circle r="126" fill="#111"/>`;
     ORDER.forEach((n, i) => {
       const a1 = i*18 - 9, a2 = i*18 + 9, dark = i % 2 === 0;
       const single = dark ? "#1b1b1b" : "#d9ccb0", ring = dark ? "#b8312a" : "#1d7a45";
@@ -362,8 +364,8 @@
       s += `<path d="${arc(R_OBULL, R_TRP_IN, a1, a2)}" fill="${single}"/>`;
       s += `<path d="${arc(R_TRP_IN, R_TRP_OUT, a1, a2)}" fill="${ring}"/>`;
       s += `<path id="seg-D${n}" class="dseg" d="${arc(R_DBL_IN, R_DBL_OUT, a1, a2)}" fill="${ring}"/>`;
-      const [tx, ty] = pt(104.5, i*18);
-      s += `<text x="${tx}" y="${ty}" fill="#cfd6d2" font-size="7" font-weight="700" text-anchor="middle" dominant-baseline="central">${n}</text>`;
+      const [tx, ty] = pt(113.5, i*18);
+      s += `<text x="${tx}" y="${ty}" fill="#e6ebe8" font-size="14" font-weight="800" text-anchor="middle" dominant-baseline="central">${n}</text>`;
     });
     s += `<circle r="${R_OBULL}" fill="#1d7a45"/><circle id="seg-DB" class="dseg" r="${R_BULL}" fill="#b8312a"/>`;
     s += `<g id="markers"></g>`;
