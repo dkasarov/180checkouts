@@ -228,6 +228,12 @@
     <h1>180 Checkouts<small>by Plimbo · doubles training</small></h1>
 
     <div class="card" style="margin-top:12px">
+      <h2>Training</h2>
+      <div class="chips" id="modeChips" role="group" aria-label="Training mode"></div>
+      <p class="rules" id="modeInfo" style="margin-top:10px"></p>
+    </div>
+
+    <div class="card" style="margin-top:12px">
       <h2>How it works</h2>
       <p class="rules">
         <b>60 rounds × 3 doubles = 180 darts.</b> Each round, throw one dart at each of the three
@@ -245,7 +251,7 @@
     </div>
 
     <div class="card" style="margin-top:12px" id="statsCard">
-      <h2>Your record</h2>
+      <h2 id="recTitle">Your record</h2>
       <div class="kpis">
         <div class="kpi"><div class="v" id="kBest">–</div><div class="l">Best</div></div>
         <div class="kpi"><div class="v" id="kAvg">–</div><div class="l">Average</div></div>
@@ -263,6 +269,7 @@
       <h2>Theme</h2>
       <div class="chips themeChips"></div>
     </div>
+    <p class="muted" id="appVer" style="margin:14px 0 4px;text-align:center;font-size:12px"></p>
   </section>
 
   <!-- ================= GAME ================= -->
@@ -296,7 +303,7 @@
 
   <!-- ================= RESULTS ================= -->
   <section id="results" class="hidden">
-    <h1>180 Checkouts<small>Session complete</small></h1>
+    <h1>180 Checkouts<small id="resSub">Session complete</small></h1>
     <div class="card big hidden" style="margin-top:12px" id="soloBig">
       <div class="v" id="resHits">0<span> / 180</span></div>
       <div class="p" id="resPct">0%</div>
@@ -350,11 +357,30 @@
 
   /* ---------- the 60 rounds ---------- */
   const ROUNDS_TEXT = `(D1, D19, D10), (D13, D8, D5), (D15, D9, DB), (D3, D20, D11), (D16, D4, D2), (D14, D10, DB), (D5, D17, D13), (D18, D7, D9), (D6, D11, DB), (D2, D12, D16), (D19, D1, D10), (D8, D13, DB), (D9, D15, D18), (D20, D3, D11), (D4, D16, DB), (D10, D14, D19), (D17, D5, D13), (D7, D18, DB), (D11, D6, D20), (D12, D2, D16), (D1, D19, D14), (D13, D8, DB), (D15, D9, D7), (D3, D20, D6), (D16, D4, DB), (D14, D10, D1), (D5, D17, D8), (D18, D7, DB), (D6, D11, D3), (D2, D12, D4), (D19, D1, DB), (D8, D13, D5), (D9, D15, D7), (D20, D3, DB), (D4, D16, D2), (D10, D14, D1), (D17, D5, DB), (D7, D18, D9), (D11, D6, D3), (D12, D2, DB), (D1, D19, DB), (D13, D8, D17), (D15, D9, D18), (D3, D20, DB), (D16, D4, D12), (D14, D10, D19), (D5, D17, DB), (D18, D7, D15), (D6, D11, D20), (D2, D12, DB), (D19, D1, D14), (D8, D13, D17), (D9, D15, DB), (D20, D3, D6), (D4, D16, D12), (D10, D14, DB), (D17, D5, D8), (D7, D18, D15), (D11, D6, DB), (D12, D2, D4)`;
-  const ROUNDS = [...ROUNDS_TEXT.matchAll(/\(([^)]+)\)/g)].map(m => m[1].split(",").map(s => s.trim()));
-  const N = ROUNDS.length;            // 60
-  const TOTAL = N * 3;                // 180
-  const DOUBLES = [...Array.from({length:20}, (_, i) => "D" + (i+1)), "DB"];
+  /* popular doubles: halving chains (miss the double into the single -> the double halves)
+     40: D20 D10 D5 · 32: D16 D8 D4 · 24: D12 D6 D3 · 16: D8 D4 D2 · 8: D4 D2 D1 · 36: D18 D9 · 20: D10 D5 · 28: D14 D7 · 12: D6 D3 · 4: D2 D1
+     10 round types × 6 blocks, third double rotates between the chain's next double and the top doubles */
+  const POPULAR_TEXT = `(D20, D10, D5), (D18, D9, D16), (D16, D8, D4), (D6, D3, DB), (D12, D6, D3), (D14, D7, D12), (D8, D4, D2), (D10, D5, D18), (D4, D2, D1), (D2, D1, D16), (D20, D10, DB), (D18, D9, D20), (D16, D8, D12), (D6, D3, D16), (D12, D6, D18), (D14, D7, D20), (D8, D4, D16), (D10, D5, D8), (D4, D2, DB), (D2, D1, D20), (D20, D10, D5), (D18, D9, D20), (D16, D8, D4), (D6, D3, D16), (D12, D6, D3), (D14, D7, DB), (D8, D4, D2), (D10, D5, D12), (D4, D2, D1), (D2, D1, D18), (D20, D10, D16), (D18, D9, D8), (D16, D8, DB), (D6, D3, D20), (D12, D6, D16), (D14, D7, D16), (D8, D4, D18), (D10, D5, D20), (D4, D2, D16), (D2, D1, D8), (D20, D10, D5), (D18, D9, D12), (D16, D8, D4), (D6, D3, D18), (D12, D6, D3), (D14, D7, D16), (D8, D4, D2), (D10, D5, DB), (D4, D2, D1), (D2, D1, D12), (D20, D10, D18), (D18, D9, D20), (D16, D8, DB), (D6, D3, D8), (D12, D6, DB), (D14, D7, D20), (D8, D4, D12), (D10, D5, D16), (D4, D2, D18), (D2, D1, D20)`;
+  const parseRounds = txt => [...txt.matchAll(/\(([^)]+)\)/g)].map(m => m[1].split(",").map(s => s.trim()));
+  const MODES = {
+    checkouts: { name: "180 Checkouts", rounds: parseRounds(ROUNDS_TEXT),
+      info: "All 20 doubles and the bull, mixed in the classic <b>180 checkouts</b> order." },
+    popular: { name: "Popular doubles", rounds: parseRounds(POPULAR_TEXT),
+      info: "The most-used finishing doubles in halving chains: <b>D20 → D10 → D5</b>, <b>D16 → D8 → D4 → D2 → D1</b>, " +
+            "<b>D12 → D6 → D3</b>, <b>D18 → D9</b>, <b>D14 → D7</b>, mixed with D20, D16, D8, D12, D18 and the bull." }
+  };
+  const ALL_DOUBLES = [...Array.from({length:20}, (_, i) => "D" + (i+1)), "DB"];
+  const N = 60;                       // every mode has 60 rounds × 3 doubles = 180 darts
+  let MODE = "checkouts", ROUNDS = MODES.checkouts.rounds, DOUBLES = ALL_DOUBLES;
+  function setMode(m){
+    MODE = MODES[m] ? m : "checkouts";
+    ROUNDS = MODES[MODE].rounds;
+    const used = new Set(ROUNDS.flat());
+    DOUBLES = ALL_DOUBLES.filter(d => used.has(d));   // results grid only shows doubles this mode uses
+  }
+  const modeOf = h => (h && MODES[h.mode]) ? h.mode : "checkouts";   // old saves have no mode
 
+  const APP_VERSION = "1.1.0";        // bump on every release (shown on the start screen)
   const KEY_GAME = "plimbo180-game-v2";
   const KEY_HIST = "plimbo180-history-v1";
   const KEY_NAMES = "plimbo180-names-v1";
@@ -375,7 +401,8 @@
   const rOf = t => Math.floor(t / P()), pOf = t => t % P();
   function newGame(){
     const players = setup.names.slice(0, setup.count).map((n, i) => n.trim() || `Player ${i+1}`);
-    G = { players, hits: ROUNDS.map(() => players.map(() => [false,false,false])), cur: 0, done: 0, started: Date.now(), finished: null };
+    setMode(setup.mode);
+    G = { mode: MODE, players, hits: ROUNDS.map(() => players.map(() => [false,false,false])), cur: 0, done: 0, started: Date.now(), finished: null };
     save(); showGame();
   }
   const save = () => store.set(KEY_GAME, G);
@@ -406,13 +433,18 @@
   applyTheme();
 
   /* ---------- player setup ---------- */
-  const setup = Object.assign({ count: 1, names: ["", "", ""] }, store.get(KEY_NAMES) || {});
+  const setup = Object.assign({ count: 1, names: ["", "", ""], mode: "checkouts" }, store.get(KEY_NAMES) || {});
+  if (!MODES[setup.mode]) setup.mode = "checkouts";
   function renderSetup(){
+    $("modeChips").innerHTML = Object.entries(MODES).map(([k, m]) =>
+      `<button type="button" class="chip ${setup.mode===k?"on":""}" data-mode="${k}" aria-pressed="${setup.mode===k}">${m.name}</button>`).join("");
+    $("modeInfo").innerHTML = MODES[setup.mode].info;
     $("pCount").innerHTML = [1,2,3].map(n => `<button type="button" class="chip ${setup.count===n?"on":""}" data-n="${n}">${n} player${n>1?"s":""}</button>`).join("");
     $("pNames").innerHTML = Array.from({length: setup.count}, (_, i) =>
       `<input type="text" maxlength="20" data-i="${i}" placeholder="Player ${i+1}" value="${esc(setup.names[i] || "")}">`).join("");
   }
   $("pCount").addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; setup.count = +c.dataset.n; store.set(KEY_NAMES, setup); renderSetup(); });
+  $("modeChips").addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; setup.mode = c.dataset.mode; store.set(KEY_NAMES, setup); renderHome(); });
   $("pNames").addEventListener("input", e => { const i = e.target.dataset.i; if (i == null) return; setup.names[+i] = e.target.value; store.set(KEY_NAMES, setup); });
 
   /* ---------- dartboard ---------- */
@@ -490,7 +522,7 @@
     $("nextBtn").innerHTML = nextLabel;
     $("backBtn").disabled = t === 0;
     $("backBtn").style.opacity = t === 0 ? .4 : 1;
-    $("upnext").innerHTML = r < N - 1 ? `Next round: <b>${ROUNDS[r+1].map(label).join(" · ")}</b>` : "Last round!";
+    $("upnext").innerHTML = `${MODES[MODE].name} · ` + (r < N - 1 ? `Next round: <b>${ROUNDS[r+1].map(label).join(" · ")}</b>` : "Last round!");
     paintBoard();
 
     let rows = "";
@@ -521,13 +553,13 @@
     G.finished = Date.now();
     const complete = G.done === T();
     const hist = (store.get(KEY_HIST) || []).map(migrate);
-    const prevBest = name => hist.filter(h => h.complete && h.id !== G.started)
+    const prevBest = name => hist.filter(h => h.complete && h.id !== G.started && modeOf(h) === MODE)
       .flatMap(h => h.players).filter(x => x.name === name).reduce((m, x) => Math.max(m, x.hits), -1);
     const players = G.players.map((name, p) => {
       const hits = playerStats(p, G.done).hits, pb = prevBest(name);
       return { name, hits, pb: complete && pb >= 0 && hits > pb };
     });
-    const entry = { id: G.started, date: G.started, players: players.map(({name, hits}) => ({name, hits})),
+    const entry = { id: G.started, date: G.started, mode: MODE, players: players.map(({name, hits}) => ({name, hits})),
                     complete, ms: G.finished - G.started };
     const idx = hist.findIndex(h => h.id === G.started);
     if (idx >= 0) hist[idx] = entry; else hist.push(entry);
@@ -615,6 +647,7 @@
       $("resPB").classList.toggle("hidden", !(players && players[0].pb));
     }
     $("rankTitle").textContent = solo ? "Session" : "Ranking";
+    $("resSub").textContent = `${MODES[MODE].name} · session complete`;
     const order = G.players.map((_, p) => p).sort((a, b) => stats[b].hits - stats[a].hits);
     let place = 0, prev = null;
     $("rankTable").innerHTML = `<tr>${solo ? "" : th("#", "Place in this session. Players with the same number of hits share a place.")}` +
@@ -641,7 +674,8 @@
   /* ---------- home / history ---------- */
   function renderHome(){
     renderSetup();
-    const hist = (store.get(KEY_HIST) || []).map(migrate).filter(h => h.complete);
+    const hist = (store.get(KEY_HIST) || []).map(migrate).filter(h => h.complete && modeOf(h) === setup.mode);
+    $("recTitle").textContent = `Your record · ${MODES[setup.mode].name}`;
     const all = hist.flatMap(h => h.players);
     $("kGames").textContent = hist.length;
     const best = all.reduce((m, x) => (!m || x.hits > m.hits) ? x : m, null);
@@ -654,7 +688,7 @@
       : `<div class="muted" style="justify-content:center">No finished sessions yet</div>`;
     const inProgress = G && !G.finished && G.done > 0;
     $("resumeBtn").classList.toggle("hidden", !inProgress);
-    if (inProgress) $("resumeBtn").textContent = `Resume game (${G.players.map(esc).join(", ")})`;
+    if (inProgress) $("resumeBtn").textContent = `Resume ${MODES[modeOf(G)].name} (${G.players.join(", ")})`;
     $("startBtn").textContent = inProgress ? "Start a new game" : "Start training";
   }
 
@@ -664,7 +698,7 @@
     if (which === "start") renderHome();
     window.scrollTo(0, 0);
   }
-  function showGame(){ show("game"); render(); wake(); }
+  function showGame(){ setMode(modeOf(G)); show("game"); render(); wake(); }
 
   let lock = null;
   async function wake(){ try { if ("wakeLock" in navigator && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } } catch(e){} }
@@ -709,9 +743,11 @@
   });
 
   /* ---------- boot ---------- */
+  $("appVer").textContent = `Version ${APP_VERSION}`;
   buildBoard();
   G = store.get(KEY_GAME);
   if (G && (!Array.isArray(G.players) || !Array.isArray(G.hits) || G.hits.length !== N)) G = null;
+  if (G) { G.mode = modeOf(G); setMode(G.mode); }
   show("start");
 })();
 </script>
