@@ -357,30 +357,33 @@
 
   /* ---------- the 60 rounds ---------- */
   const ROUNDS_TEXT = `(D1, D19, D10), (D13, D8, D5), (D15, D9, DB), (D3, D20, D11), (D16, D4, D2), (D14, D10, DB), (D5, D17, D13), (D18, D7, D9), (D6, D11, DB), (D2, D12, D16), (D19, D1, D10), (D8, D13, DB), (D9, D15, D18), (D20, D3, D11), (D4, D16, DB), (D10, D14, D19), (D17, D5, D13), (D7, D18, DB), (D11, D6, D20), (D12, D2, D16), (D1, D19, D14), (D13, D8, DB), (D15, D9, D7), (D3, D20, D6), (D16, D4, DB), (D14, D10, D1), (D5, D17, D8), (D18, D7, DB), (D6, D11, D3), (D2, D12, D4), (D19, D1, DB), (D8, D13, D5), (D9, D15, D7), (D20, D3, DB), (D4, D16, D2), (D10, D14, D1), (D17, D5, DB), (D7, D18, D9), (D11, D6, D3), (D12, D2, DB), (D1, D19, DB), (D13, D8, D17), (D15, D9, D18), (D3, D20, DB), (D16, D4, D12), (D14, D10, D19), (D5, D17, DB), (D18, D7, D15), (D6, D11, D20), (D2, D12, DB), (D19, D1, D14), (D8, D13, D17), (D9, D15, DB), (D20, D3, D6), (D4, D16, D12), (D10, D14, DB), (D17, D5, D8), (D7, D18, D15), (D11, D6, DB), (D12, D2, D4)`;
-  /* popular doubles: halving chains (miss the double into the single -> the double halves)
-     40: D20 D10 D5 · 32: D16 D8 D4 · 24: D12 D6 D3 · 16: D8 D4 D2 · 8: D4 D2 D1 · 36: D18 D9 · 20: D10 D5 · 28: D14 D7 · 12: D6 D3 · 4: D2 D1
-     10 round types × 6 blocks, third double rotates between the chain's next double and the top doubles */
-  const POPULAR_TEXT = `(D20, D10, D5), (D18, D9, D16), (D16, D8, D4), (D6, D3, DB), (D12, D6, D3), (D14, D7, D12), (D8, D4, D2), (D10, D5, D18), (D4, D2, D1), (D2, D1, D16), (D20, D10, DB), (D18, D9, D20), (D16, D8, D12), (D6, D3, D16), (D12, D6, D18), (D14, D7, D20), (D8, D4, D16), (D10, D5, D8), (D4, D2, DB), (D2, D1, D20), (D20, D10, D5), (D18, D9, D20), (D16, D8, D4), (D6, D3, D16), (D12, D6, D3), (D14, D7, DB), (D8, D4, D2), (D10, D5, D12), (D4, D2, D1), (D2, D1, D18), (D20, D10, D16), (D18, D9, D8), (D16, D8, DB), (D6, D3, D20), (D12, D6, D16), (D14, D7, D16), (D8, D4, D18), (D10, D5, D20), (D4, D2, D16), (D2, D1, D8), (D20, D10, D5), (D18, D9, D12), (D16, D8, D4), (D6, D3, D18), (D12, D6, D3), (D14, D7, D16), (D8, D4, D2), (D10, D5, DB), (D4, D2, D1), (D2, D1, D12), (D20, D10, D18), (D18, D9, D20), (D16, D8, DB), (D6, D3, D8), (D12, D6, DB), (D14, D7, D20), (D8, D4, D12), (D10, D5, D16), (D4, D2, D18), (D2, D1, D20)`;
+  /* popular doubles: one continuous stream of complete halving chains (miss the double into the single -> the double halves),
+     cut into rounds of 3. A chain always runs to its end, also across rounds, before the next one starts:
+     40: D20 D10 D5 · 36: D18 D9 · 32: D16 D8 D4 D2 D1 · 28: D14 D7 · 24: D12 D6 D3 · the bull only sits between chains
+     11 sets of these chains (165 darts) + 15 bulls = 60 rounds */
+  const POPULAR_TEXT = `(D18, D9, D16), (D8, D4, D2), (D1, D14, D7), (D20, D10, D5), (D12, D6, D3), (D18, D9, DB), (D12, D6, D3), (D14, D7, DB), (D16, D8, D4), (D2, D1, DB), (D20, D10, D5), (D12, D6, D3), (D18, D9, D16), (D8, D4, D2), (D1, D14, D7), (D20, D10, D5), (D18, D9, DB), (D16, D8, D4), (D2, D1, DB), (D20, D10, D5), (D14, D7, DB), (D12, D6, D3), (D20, D10, D5), (D18, D9, D16), (D8, D4, D2), (D1, D14, D7), (D12, D6, D3), (D18, D9, DB), (D12, D6, D3), (D14, D7, DB), (D20, D10, D5), (D16, D8, D4), (D2, D1, DB), (D12, D6, D3), (D14, D7, D16), (D8, D4, D2), (D1, D18, D9), (D20, D10, D5), (D14, D7, DB), (D20, D10, D5), (D12, D6, D3), (D18, D9, DB), (D16, D8, D4), (D2, D1, DB), (D20, D10, D5), (D12, D6, D3), (D14, D7, D16), (D8, D4, D2), (D1, D18, D9), (D12, D6, D3), (D18, D9, DB), (D20, D10, D5), (D14, D7, DB), (D16, D8, D4), (D2, D1, DB), (D20, D10, D5), (D12, D6, D3), (D18, D9, D16), (D8, D4, D2), (D1, D14, D7)`;
+  // table of v1.1.0, only needed to resume a game that was started with it
+  const POPULAR_V110_TEXT = `(D20, D10, D5), (D18, D9, D16), (D16, D8, D4), (D6, D3, DB), (D12, D6, D3), (D14, D7, D12), (D8, D4, D2), (D10, D5, D18), (D4, D2, D1), (D2, D1, D16), (D20, D10, DB), (D18, D9, D20), (D16, D8, D12), (D6, D3, D16), (D12, D6, D18), (D14, D7, D20), (D8, D4, D16), (D10, D5, D8), (D4, D2, DB), (D2, D1, D20), (D20, D10, D5), (D18, D9, D20), (D16, D8, D4), (D6, D3, D16), (D12, D6, D3), (D14, D7, DB), (D8, D4, D2), (D10, D5, D12), (D4, D2, D1), (D2, D1, D18), (D20, D10, D16), (D18, D9, D8), (D16, D8, DB), (D6, D3, D20), (D12, D6, D16), (D14, D7, D16), (D8, D4, D18), (D10, D5, D20), (D4, D2, D16), (D2, D1, D8), (D20, D10, D5), (D18, D9, D12), (D16, D8, D4), (D6, D3, D18), (D12, D6, D3), (D14, D7, D16), (D8, D4, D2), (D10, D5, DB), (D4, D2, D1), (D2, D1, D12), (D20, D10, D18), (D18, D9, D20), (D16, D8, DB), (D6, D3, D8), (D12, D6, DB), (D14, D7, D20), (D8, D4, D12), (D10, D5, D16), (D4, D2, D18), (D2, D1, D20)`;
   const parseRounds = txt => [...txt.matchAll(/\(([^)]+)\)/g)].map(m => m[1].split(",").map(s => s.trim()));
   const MODES = {
     checkouts: { name: "180 Checkouts", rounds: parseRounds(ROUNDS_TEXT),
       info: "All 20 doubles and the bull, mixed in the classic <b>180 checkouts</b> order." },
     popular: { name: "Popular doubles", rounds: parseRounds(POPULAR_TEXT),
-      info: "The most-used finishing doubles in halving chains: <b>D20 → D10 → D5</b>, <b>D16 → D8 → D4 → D2 → D1</b>, " +
-            "<b>D12 → D6 → D3</b>, <b>D18 → D9</b>, <b>D14 → D7</b>, mixed with D20, D16, D8, D12, D18 and the bull." }
+      info: "The most-used finishing doubles in halving chains: <b>D20 → D10 → D5</b>, <b>D18 → D9</b>, " +
+            "<b>D16 → D8 → D4 → D2 → D1</b>, <b>D14 → D7</b>, <b>D12 → D6 → D3</b>. Every chain is played to its end, with the bull in between." }
   };
   const ALL_DOUBLES = [...Array.from({length:20}, (_, i) => "D" + (i+1)), "DB"];
   const N = 60;                       // every mode has 60 rounds × 3 doubles = 180 darts
   let MODE = "checkouts", ROUNDS = MODES.checkouts.rounds, DOUBLES = ALL_DOUBLES;
-  function setMode(m){
+  function setMode(m, rounds){         // rounds: table stored in a saved game, so its hits keep matching
     MODE = MODES[m] ? m : "checkouts";
-    ROUNDS = MODES[MODE].rounds;
+    ROUNDS = rounds || MODES[MODE].rounds;
     const used = new Set(ROUNDS.flat());
     DOUBLES = ALL_DOUBLES.filter(d => used.has(d));   // results grid only shows doubles this mode uses
   }
   const modeOf = h => (h && MODES[h.mode]) ? h.mode : "checkouts";   // old saves have no mode
 
-  const APP_VERSION = "1.1.0";        // bump on every release (shown on the start screen)
+  const APP_VERSION = "1.2.0";        // bump on every release (shown on the start screen)
   const KEY_GAME = "plimbo180-game-v2";
   const KEY_HIST = "plimbo180-history-v1";
   const KEY_NAMES = "plimbo180-names-v1";
@@ -402,7 +405,7 @@
   function newGame(){
     const players = setup.names.slice(0, setup.count).map((n, i) => n.trim() || `Player ${i+1}`);
     setMode(setup.mode);
-    G = { mode: MODE, players, hits: ROUNDS.map(() => players.map(() => [false,false,false])), cur: 0, done: 0, started: Date.now(), finished: null };
+    G = { mode: MODE, rounds: ROUNDS, players, hits: ROUNDS.map(() => players.map(() => [false,false,false])), cur: 0, done: 0, started: Date.now(), finished: null };
     save(); showGame();
   }
   const save = () => store.set(KEY_GAME, G);
@@ -698,7 +701,7 @@
     if (which === "start") renderHome();
     window.scrollTo(0, 0);
   }
-  function showGame(){ setMode(modeOf(G)); show("game"); render(); wake(); }
+  function showGame(){ setMode(modeOf(G), G.rounds); show("game"); render(); wake(); }
 
   let lock = null;
   async function wake(){ try { if ("wakeLock" in navigator && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } } catch(e){} }
@@ -747,7 +750,12 @@
   buildBoard();
   G = store.get(KEY_GAME);
   if (G && (!Array.isArray(G.players) || !Array.isArray(G.hits) || G.hits.length !== N)) G = null;
-  if (G) { G.mode = modeOf(G); setMode(G.mode); }
+  if (G) {
+    G.mode = modeOf(G);
+    if (!Array.isArray(G.rounds) || G.rounds.length !== N)   // saved before v1.2.0
+      G.rounds = G.mode === "popular" ? parseRounds(POPULAR_V110_TEXT) : MODES[G.mode].rounds;
+    setMode(G.mode, G.rounds);
+  }
   show("start");
 })();
 </script>
