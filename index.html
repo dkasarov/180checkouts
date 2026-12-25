@@ -107,7 +107,7 @@
   .legend{font-size:12px;color:var(--muted);margin-top:8px}
 
   .overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
-  .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;width:100%;max-width:400px;text-align:center}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;width:100%;max-width:400px;max-height:100%;overflow-y:auto;text-align:center}
   .modal h3{margin:0 0 6px;font-size:20px}
   .modal p{color:var(--muted);margin:6px 0 16px;line-height:1.45}
   .modal .opts{display:flex;gap:10px}
@@ -234,7 +234,7 @@
         doubles, in order. Tap every double you hit, then press <b>Next</b>.
         Your score is the number of doubles hit, out of 180.<br>
         With 2 or 3 players, everyone throws at the same doubles each round, taking turns.<br><br>
-        Keyboard: <b>1 2 3</b> mark hits · <b>Enter</b> next round · <b>Backspace</b> back.
+        Keyboard: <b>1 2 3</b> mark hits · <b>Enter</b> next round · <b>Backspace</b> back · <b>R</b> repeat voice.
       </p>
     </div>
 
@@ -242,6 +242,12 @@
       <h2>Players</h2>
       <div class="chips" id="pCount"></div>
       <div id="pNames"></div>
+    </div>
+
+    <div class="card voiceBox hidden" style="margin-top:12px">
+      <h2>Voice</h2>
+      <div class="chips voiceChips" role="group" aria-label="Voice"></div>
+      <p class="rules" id="voiceInfo" style="margin-top:10px"></p>
     </div>
 
     <div class="card" style="margin-top:12px" id="statsCard">
@@ -263,6 +269,7 @@
       <h2>Theme</h2>
       <div class="chips themeChips"></div>
     </div>
+    <p class="muted" id="appVer" style="margin:14px 0 4px;text-align:center;font-size:12px"></p>
   </section>
 
   <!-- ================= GAME ================= -->
@@ -270,7 +277,10 @@
     <div class="colL">
       <div class="topbar">
         <div class="round">Round <b id="rNo">1</b> / 60</div>
-        <button class="btn ghost small" id="menuBtn">Menu</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost small hidden" id="sayBtn" title="Repeat the targets (R)" aria-label="Repeat the targets">🔊</button>
+          <button class="btn ghost small" id="menuBtn">Menu</button>
+        </div>
       </div>
       <div class="pchips" id="pChips"></div>
       <div class="board-wrap">
@@ -330,6 +340,7 @@
       <button class="btn ghost" id="mHistory">📋 Rounds history</button>
       <button class="btn ghost" id="mFinish">Finish now &amp; see results</button>
       <button class="btn ghost" id="mQuit">Quit (discard this game)</button>
+      <div class="voiceBox hidden" style="margin-top:6px"><div class="chips voiceChips" role="group" aria-label="Voice"></div></div>
       <div class="chips themeChips" style="margin-top:6px"></div>
     </div>
   </div>
@@ -355,6 +366,7 @@
   const TOTAL = N * 3;                // 180
   const DOUBLES = [...Array.from({length:20}, (_, i) => "D" + (i+1)), "DB"];
 
+  const APP_VERSION = "1.3.0";        // bump on every release (shown on the start screen)
   const KEY_GAME = "plimbo180-game-v2";
   const KEY_HIST = "plimbo180-history-v1";
   const KEY_NAMES = "plimbo180-names-v1";
@@ -376,7 +388,7 @@
   function newGame(){
     const players = setup.names.slice(0, setup.count).map((n, i) => n.trim() || `Player ${i+1}`);
     G = { players, hits: ROUNDS.map(() => players.map(() => [false,false,false])), cur: 0, done: 0, started: Date.now(), finished: null };
-    save(); showGame();
+    save(); showGame(); announce();
   }
   const save = () => store.set(KEY_GAME, G);
   function playerStats(p, upToTurn){
@@ -404,6 +416,59 @@
   });
   if (mq && mq.addEventListener) mq.addEventListener("change", applyTheme);
   applyTheme();
+
+  /* ---------- voice: reads the targets aloud at the start of each turn (Web Speech API) ----------
+     Voices come from the device, so only languages it has a voice for are offered. */
+  const KEY_VOICE = "plimbo180-voice";
+  const BG_NUM = ["", "едно", "две", "три", "четири", "пет", "шест", "седем", "осем", "девет", "десет", "единадесет", "дванадесет",
+    "тринадесет", "четиринадесет", "петнадесет", "шестнадесет", "седемнадесет", "осемнадесет", "деветнадесет", "двадесет"];
+  const VOICES = {
+    en: { name: "English", prefer: "en-gb", say: d => d === "DB" ? "bull" : "double " + d.slice(1), player: n => n },
+    bg: { name: "Български", prefer: "bg-bg", say: d => d === "DB" ? "бул" : "двойно " + BG_NUM[+d.slice(1)],
+          player: n => n.replace(/^Player (?=\d$)/, "Играч ") }
+  };
+  const synth = "SpeechSynthesisUtterance" in window ? window.speechSynthesis : null;
+  let voicePref = store.get(KEY_VOICE) || "off", utter = null, sayTimer = 0;
+  const langOf = v => v.lang.toLowerCase().replace("_", "-");      // Android reports bg_BG
+  function voiceFor(lang){
+    const rank = v => (v.default ? 4 : 0) + (langOf(v) === VOICES[lang].prefer ? 2 : 0) + (v.localService ? 1 : 0);
+    return (synth ? synth.getVoices() : []).filter(v => langOf(v).split("-")[0] === lang).sort((a, b) => rank(b) - rank(a))[0];
+  }
+  // language in use: the saved choice, or English if its voice is missing on this device
+  const voiceLang = () => voicePref === "off" ? null : [voicePref, "en"].find(l => VOICES[l] && voiceFor(l)) || null;
+  function renderVoice(){
+    const langs = Object.keys(VOICES).filter(voiceFor), cur = voiceLang();
+    document.querySelectorAll(".voiceBox").forEach(el => el.classList.toggle("hidden", !langs.length));
+    document.querySelectorAll(".voiceChips").forEach(el => {
+      el.innerHTML = [["off", "Voice off"], ...langs.map(l => [l, VOICES[l].name])].map(([v, l]) =>
+        `<button type="button" class="chip ${(cur || "off")===v?"on":""}" data-voice="${v}" aria-pressed="${(cur || "off")===v}">${l}</button>`).join("");
+    });
+    $("voiceInfo").textContent = "Reads the three doubles aloud at the start of every turn." +
+      (langs.includes("bg") ? "" : " Bulgarian appears here if this device has a Bulgarian voice installed.");
+    $("sayBtn").classList.toggle("hidden", !cur);
+  }
+  function hush(){ clearTimeout(sayTimer); if (synth && (synth.speaking || synth.pending)) synth.cancel(); }
+  function speak(text, lang){
+    const busy = synth.speaking || synth.pending;
+    hush();
+    utter = new SpeechSynthesisUtterance(text);        // kept in a variable: Chrome can drop collected utterances
+    utter.voice = voiceFor(lang); utter.lang = utter.voice.lang; utter.rate = .95;
+    // some browsers swallow speech started right after cancel(); otherwise speak at once, as iOS wants it inside the tap
+    if (busy) sayTimer = setTimeout(() => synth.speak(utter), 80); else synth.speak(utter);
+  }
+  function announce(){
+    const lang = voiceLang(); if (!lang) return;
+    const v = VOICES[lang], who = P() > 1 ? v.player(G.players[pOf(G.cur)]) + ": " : "";
+    speak(who + ROUNDS[rOf(G.cur)].map(v.say).join(", ") + ".", lang);
+  }
+  document.addEventListener("click", e => {
+    const c = e.target.closest(".voiceChips .chip"); if (!c) return;
+    voicePref = c.dataset.voice; store.set(KEY_VOICE, voicePref); renderVoice(); hush();
+    const lang = voiceLang(); if (!lang) return;
+    if ($("game").classList.contains("hidden")) speak(["D20", "DB"].map(VOICES[lang].say).join(", ") + ".", lang);   // sample
+    else announce();
+  });
+  if (synth && synth.addEventListener) synth.addEventListener("voiceschanged", renderVoice);   // voices load late in most browsers
 
   /* ---------- player setup ---------- */
   const setup = Object.assign({ count: 1, names: ["", "", ""] }, store.get(KEY_NAMES) || {});
@@ -510,10 +575,10 @@
     if (G.cur >= G.done) G.done = G.cur + 1;
     if (G.cur === T() - 1 || (G.done >= T() && G.cur === G.done - 1)) { finish(); return; }
     G.cur = Math.min(G.done, T() - 1);
-    save(); render();
+    save(); render(); announce();
   }
-  function back(){ if (G.cur > 0) { G.cur--; save(); render(); } }
-  function jumpTo(t){ G.cur = t; save(); render(); }
+  function back(){ if (G.cur > 0) { hush(); G.cur--; save(); render(); } }
+  function jumpTo(t){ hush(); G.cur = t; save(); render(); }
 
   /* ---------- finish & results ---------- */
   function finish(){
@@ -659,6 +724,7 @@
   }
 
   function show(which){
+    hush(); renderVoice();
     ["start","game","results"].forEach(s => $(s).classList.toggle("hidden", s !== which));
     document.body.classList.toggle("in-game", which === "game");
     if (which === "start") renderHome();
@@ -691,8 +757,9 @@
     setTimeout(() => { confirmArmed = false; renderHome(); }, 3000);
     return false;
   }
-  $("resumeBtn").onclick = showGame;
-  $("menuBtn").onclick = () => $("ovMenu").classList.remove("hidden");
+  $("resumeBtn").onclick = () => { showGame(); announce(); };
+  $("sayBtn").onclick = announce;
+  $("menuBtn").onclick = () => { renderVoice(); $("ovMenu").classList.remove("hidden"); };
   $("mClose").onclick = () => $("ovMenu").classList.add("hidden");
   $("mFinish").onclick = () => { $("ovMenu").classList.add("hidden"); G.cur = Math.max(0, G.done - 1); if (G.done) finish(); else show("start"); };
   $("mQuit").onclick = () => { $("ovMenu").classList.add("hidden"); store.del(KEY_GAME); G = null; show("start"); };
@@ -706,9 +773,11 @@
     if (["1","2","3"].includes(e.key)) { toggle(+e.key - 1); e.preventDefault(); }
     else if (e.key === "Enter" || e.key === " ") { next(); e.preventDefault(); }
     else if (e.key === "Backspace" || e.key === "ArrowLeft") { back(); e.preventDefault(); }
+    else if ((e.code === "KeyR" || e.key === "r") && !e.ctrlKey && !e.metaKey && !e.altKey) announce();
   });
 
   /* ---------- boot ---------- */
+  $("appVer").textContent = `Version ${APP_VERSION}`;
   buildBoard();
   G = store.get(KEY_GAME);
   if (G && (!Array.isArray(G.players) || !Array.isArray(G.hits) || G.hits.length !== N)) G = null;
